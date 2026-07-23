@@ -1,0 +1,115 @@
+{
+  "fragments": [
+    {
+      "id": "seed-001",
+      "type": "text",
+      "content": "咖啡馆窗外突然下了一场三分钟的雨，玻璃上的行人像被橡皮轻轻擦去。",
+      "note": "短篇开头候选",
+      "tags": [
+        "写作",
+        "瞬间",
+        "雨"
+      ],
+      "color": "blue",
+      "createdAt": 1784736000000,
+      "updatedAt": 1784736000000
+    },
+    {
+      "id": "seed-002",
+      "type": "link",
+      "content": "https://www.brainpickings.org/",
+      "note": "每周值得翻一次的灵感库",
+      "tags": [
+        "灵感",
+        "阅读",
+        "网站"
+      ],
+      "color": "green",
+      "createdAt": 1784563200000,
+      "updatedAt": 1784563200000
+    },
+    {
+      "id": "seed-003",
+      "type": "text",
+      "content": "把一只闹钟放进一只鱼缸里，时间开始游泳。",
+      "note": "超现实意象",
+      "tags": [
+        "写作",
+        "超现实",
+        "意象"
+      ],
+      "color": "purple",
+      "createdAt": 1784390400000,
+      "updatedAt": 1784390400000
+    },
+    {
+      "id": "seed-004",
+      "type": "text",
+      "content": "地铁里每个人都戴着耳机，像一根根独自播放的弦。",
+      "note": "城市观察",
+      "tags": [
+        "城市",
+        "写作",
+        "通勤"
+      ],
+      "color": "red",
+      "createdAt": 1784808000000,
+      "updatedAt": 1784808000000
+    },
+    {
+      "id": "seed-005",
+      "type": "link",
+      "content": "https://www.itsnicethat.com/",
+      "note": "设计/艺术灵感媒体",
+      "tags": [
+        "设计",
+        "艺术",
+        "网站"
+      ],
+      "color": "yellow",
+      "createdAt": 1784217600000,
+      "updatedAt": 1784217600000
+    },
+    {
+      "id": "seed-006",
+      "type": "text",
+      "content": "颜色是情绪的化石。",
+      "note": "一句话格言",
+      "tags": [
+        "格言",
+        "色彩"
+      ],
+      "color": "pink",
+      "createdAt": 1784044800000,
+      "updatedAt": 1784044800000
+    },
+    {
+      "id": "seed-007",
+      "type": "image",
+      "content": "https://images.unsplash.com/photo-1502082553048-f009c37129b9?w=800",
+      "note": "森林里的光——雾气与斜射光",
+      "tags": [
+        "视觉",
+        "自然",
+        "光"
+      ],
+      "color": "cyan",
+      "createdAt": 1783958400000,
+      "updatedAt": 1783958400000
+    },
+    {
+      "id": "seed-008",
+      "type": "text",
+      "content": "把待办事项写成一首俳句，效率也许会变成诗。",
+      "note": "产品灵感",
+      "tags": [
+        "产品",
+        "诗",
+        "效率"
+      ],
+      "color": "gray",
+      "createdAt": 1782403200000,
+      "updatedAt": 1782403200000
+    }
+  ]
+}
