@@ -7,6 +7,7 @@
  */
 import { nanoid } from 'nanoid'
 import { getData, flushToDisk } from './store.js'
+import { secureRandomInt } from '../utils/secureRandom.js'
 import type {
   Fragment,
   FragmentInput,
@@ -56,11 +57,11 @@ function rangeToTimestamp(range: TimeRange): number {
 
 /**
  * 读取全部碎片并按创建时间倒序返回
+ * 注：store.getData() 返回的 fragments 已是强类型 Fragment[]，无需断言
  */
 export async function listAllFragments(): Promise<Fragment[]> {
   const data = await getData()
-  const list = data.fragments as Fragment[]
-  return [...list].sort((a, b) => b.createdAt - a.createdAt)
+  return [...data.fragments].sort((a, b) => b.createdAt - a.createdAt)
 }
 
 /**
@@ -114,8 +115,7 @@ export async function listFragments(
  */
 export async function getFragmentById(id: string): Promise<Fragment | null> {
   const data = await getData()
-  const list = data.fragments as Fragment[]
-  return list.find((f) => f.id === id) ?? null
+  return data.fragments.find((f) => f.id === id) ?? null
 }
 
 /**
@@ -162,7 +162,7 @@ export async function createFragment(input: FragmentInput): Promise<Fragment> {
     updatedAt: now,
   }
   const data = await getData()
-  ;(data.fragments as Fragment[]).push(fragment)
+  data.fragments.push(fragment)
   await flushToDisk()
   return fragment
 }
@@ -175,7 +175,7 @@ export async function updateFragment(
   patch: Partial<FragmentInput>,
 ): Promise<Fragment | null> {
   const data = await getData()
-  const list = data.fragments as Fragment[]
+  const list = data.fragments
   const idx = list.findIndex((f) => f.id === id)
   if (idx === -1) return null
   const current = list[idx]
@@ -206,7 +206,7 @@ export async function updateFragment(
  */
 export async function deleteFragment(id: string): Promise<boolean> {
   const data = await getData()
-  const list = data.fragments as Fragment[]
+  const list = data.fragments
   const idx = list.findIndex((f) => f.id === id)
   if (idx === -1) return false
   list.splice(idx, 1)
@@ -268,11 +268,12 @@ export async function pickRandomPair(
 ): Promise<[Fragment, Fragment] | null> {
   const { list } = await listFragments(query)
   if (list.length < 2) return null
-  // Fisher-Yates 抽两个不重复元素
-  const pool = [...list]
-  const firstIdx = Math.floor(Math.random() * pool.length)
-  const first = pool.splice(firstIdx, 1)[0]
-  const secondIdx = Math.floor(Math.random() * pool.length)
-  const second = pool[secondIdx]
+  // 使用加密安全随机数抽取两个不重复元素（拒绝采样，无模偏差）
+  const firstIdx = secureRandomInt(list.length)
+  const first = list[firstIdx]
+  // 在剩余元素中均匀抽取第二个
+  let secondIdx = secureRandomInt(list.length - 1)
+  if (secondIdx >= firstIdx) secondIdx += 1
+  const second = list[secondIdx]
   return [first, second]
 }

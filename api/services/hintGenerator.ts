@@ -3,8 +3,9 @@
  * 根据两张卡片的类型、标签、颜色和内容关键词，
  * 生成"把 A 的 ___ 与 B 的 ___ 结合"类的创意提示。
  */
-import type { Fragment, FragmentType, ColorName } from '../types.js'
+import type { Fragment, FragmentType } from '../types.js'
 import { COLOR_LABEL, TYPE_LABEL } from '../types.js'
+import { securePick } from '../utils/secureRandom.js'
 
 // 不同类型组合对应的动作动词
 const TYPE_VERBS: Record<FragmentType, string> = {
@@ -67,15 +68,14 @@ export function generateHint(a: Fragment, b: Fragment): string {
     ? `「${phraseB}」的${tagB}`
     : `「${phraseB}」里的${TYPE_VERBS[b.type]}`
 
-  const connector =
-    CONNECTORS[Math.floor(Math.random() * CONNECTORS.length)]
-  const action =
-    ACTION_TEMPLATES[Math.floor(Math.random() * ACTION_TEMPLATES.length)]
+  // 使用加密安全随机从连接词与动作模板中各选一句，避免可预测的模式
+  const connector = securePick(CONNECTORS)
+  const action = securePick(ACTION_TEMPLATES)
 
   // 颜色彩蛋：如果两色相同，特别点出
   let colorNote = ''
   if (a.color === b.color) {
-    colorNote = `让${COLOR_LABEL[a.color as ColorName]}作为主色调，`
+    colorNote = `让${COLOR_LABEL[a.color]}作为主色调，`
   }
 
   return `把${leftPart}${connector}${rightPart}，${colorNote}${action}。`
