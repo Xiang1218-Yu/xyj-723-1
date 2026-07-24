@@ -165,9 +165,15 @@
 import { ref, reactive, computed, onMounted } from 'vue';
 import { createFragment, updateFragment, uploadImage } from '../api/fragmentApi';
 
+/**
+ * 添加/编辑碎片弹窗组件
+ * 支持新增和编辑两种模式，根据传入的 fragment prop 自动判断
+ * 包含类型选择、内容编辑、颜色标记、标签管理、图片上传等功能
+ */
 export default {
   name: 'FragmentModal',
   props: {
+    /** 要编辑的碎片对象，为 null 时表示新增模式 */
     fragment: {
       type: Object,
       default: null
@@ -175,20 +181,23 @@ export default {
   },
   emits: ['close', 'save'],
   setup(props, { emit }) {
+    /** 文件输入框引用 */
     const fileInput = ref(null);
+    /** 提交状态标记 */
     const isSubmitting = ref(false);
+    /** 新标签输入值 */
     const newTag = ref('');
 
-    // 预设颜色
+    /** 预设颜色选项（8种马卡龙色系） */
     const presetColors = [
       '#ffffff', '#ff6b6b', '#ffa94d', '#ffd43b',
       '#69db7c', '#4dabf7', '#9775fa', '#f783ac'
     ];
 
-    // 是否为编辑模式
+    /** 是否为编辑模式（根据是否传入 fragment 判断） */
     const isEditing = computed(() => !!props.fragment);
 
-    // 表单数据
+    /** 表单响应式数据 */
     const formData = reactive({
       type: 'text',
       title: '',
@@ -199,7 +208,10 @@ export default {
       tags: []
     });
 
-    // 初始化表单数据
+    /**
+     * 组件挂载时初始化表单数据
+     * 编辑模式下回填原有数据
+     */
     onMounted(() => {
       if (props.fragment) {
         formData.type = props.fragment.type || 'text';
@@ -212,7 +224,10 @@ export default {
       }
     });
 
-    // 添加标签
+    /**
+     * 添加新标签
+     * 去除前后空格和 # 前缀，避免重复标签
+     */
     function addTag() {
       const tag = newTag.value.trim().replace(/^#/, '');
       if (tag && !formData.tags.includes(tag)) {
@@ -221,38 +236,50 @@ export default {
       newTag.value = '';
     }
 
-    // 删除标签
+    /**
+     * 删除指定索引的标签
+     * @param {number} index - 标签索引
+     */
     function removeTag(index) {
       formData.tags.splice(index, 1);
     }
 
-    // 标签输入框键盘事件
+    /**
+     * 标签输入框键盘事件处理
+     * Backspace 键且输入框为空时删除最后一个标签
+     * @param {KeyboardEvent} event - 键盘事件对象
+     */
     function handleTagKeydown(event) {
       if (event.key === 'Backspace' && !newTag.value && formData.tags.length > 0) {
         formData.tags.pop();
       }
     }
 
-    // 处理图片上传
+    /**
+     * 处理图片文件上传
+     * @param {Event} event - 文件选择事件对象
+     */
     async function handleImageUpload(event) {
-      const file = event.target.files[0];
-      if (!file) return;
+      const selectedFile = event.target.files[0];
+      if (!selectedFile) return;
 
       try {
         isSubmitting.value = true;
-        const response = await uploadImage(file);
+        const response = await uploadImage(selectedFile);
         if (response.success) {
           formData.imageUrl = response.data.imageUrl;
         }
       } catch (error) {
-        console.error('上传失败:', error);
+        console.error('图片上传失败:', error);
         alert('图片上传失败，请重试');
       } finally {
         isSubmitting.value = false;
       }
     }
 
-    // 移除图片
+    /**
+     * 移除已选择的图片
+     */
     function removeImage() {
       formData.imageUrl = '';
       if (fileInput.value) {
@@ -260,9 +287,12 @@ export default {
       }
     }
 
-    // 提交表单
+    /**
+     * 提交表单数据到后端
+     * 根据 isEditing 决定调用创建或更新接口
+     */
     async function handleSubmit() {
-      // 表单验证
+      // 表单校验
       if (formData.type === 'text' && !formData.content.trim()) {
         alert('请输入文字内容');
         return;
@@ -279,16 +309,18 @@ export default {
       isSubmitting.value = true;
 
       try {
+        // 构造提交数据对象
         const fragmentData = {
           type: formData.type,
-          title: formData.title,
-          content: formData.content,
-          url: formData.url,
+          title: formData.title.trim(),
+          content: formData.content.trim(),
+          url: formData.url.trim(),
           imageUrl: formData.imageUrl,
           color: formData.color,
           tags: formData.tags
         };
 
+        // 根据模式调用对应 API
         if (isEditing.value) {
           await updateFragment(props.fragment.id, fragmentData);
         } else {
@@ -297,7 +329,7 @@ export default {
 
         emit('save');
       } catch (error) {
-        console.error('保存失败:', error);
+        console.error('保存碎片失败:', error);
         alert('保存失败，请重试');
       } finally {
         isSubmitting.value = false;

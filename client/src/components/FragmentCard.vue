@@ -50,9 +50,15 @@
 <script>
 import { computed } from 'vue';
 
+/**
+ * 碎片卡片组件
+ * 根据碎片类型（文字/链接/图片）展示不同样式的卡片
+ * 支持编辑、删除操作，带悬停动画效果
+ */
 export default {
   name: 'FragmentCard',
   props: {
+    /** 碎片数据对象 */
     fragment: {
       type: Object,
       required: true
@@ -60,37 +66,45 @@ export default {
   },
   emits: ['delete', 'edit'],
   setup(props) {
-    // 类型图标映射
+    /** 碎片类型与图标映射表 */
     const typeIconMap = {
       text: '📝',
       link: '🔗',
       image: '🖼️'
     };
 
-    // 类型名称映射
+    /** 碎片类型与中文名称映射表 */
     const typeLabelMap = {
       text: '文字',
       link: '链接',
       image: '图片'
     };
 
+    /** 当前碎片类型图标 */
     const typeIcon = computed(() => typeIconMap[props.fragment.type] || '📦');
+    /** 当前碎片类型名称 */
     const typeLabel = computed(() => typeLabelMap[props.fragment.type] || '其他');
 
-    // 格式化时间显示
+    /**
+     * 格式化时间为相对时间显示
+     * @param {string} dateString - ISO 格式日期字符串
+     * @returns {string} 相对时间文本（如"3分钟前"、"2天前"）
+     */
     function formatTime(dateString) {
       const date = new Date(dateString);
       const now = new Date();
-      const diff = now - date;
-      const minutes = Math.floor(diff / 60000);
-      const hours = Math.floor(diff / 3600000);
-      const days = Math.floor(diff / 86400000);
+      const diffMilliseconds = now - date;
+      const minutes = Math.floor(diffMilliseconds / 60000);
+      const hours = Math.floor(diffMilliseconds / 3600000);
+      const days = Math.floor(diffMilliseconds / 86400000);
 
+      // 根据时间差返回友好的相对时间
       if (minutes < 1) return '刚刚';
       if (minutes < 60) return `${minutes}分钟前`;
       if (hours < 24) return `${hours}小时前`;
       if (days < 7) return `${days}天前`;
 
+      // 超过7天显示具体日期
       return date.toLocaleDateString('zh-CN', {
         month: 'short',
         day: 'numeric'

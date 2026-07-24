@@ -115,33 +115,45 @@
 <script>
 import { computed } from 'vue';
 
+/**
+ * 筛选栏组件
+ * 提供多维度筛选功能：类型、颜色、标签、时间范围
+ * 使用 v-model 模式与父组件双向绑定筛选条件
+ */
 export default {
   name: 'FilterBar',
   props: {
+    /** 可选标签列表 */
     tags: {
       type: Array,
       default: () => []
     },
+    /** 可选颜色列表 */
     colors: {
       type: Array,
       default: () => []
     },
+    /** 当前选中的颜色筛选值 */
     selectedColor: {
       type: String,
       default: ''
     },
+    /** 当前选中的标签筛选值 */
     selectedTag: {
       type: String,
       default: ''
     },
+    /** 当前选中的类型筛选值 */
     selectedType: {
       type: String,
       default: ''
     },
+    /** 时间范围开始日期 */
     startDate: {
       type: String,
       default: ''
     },
+    /** 时间范围结束日期 */
     endDate: {
       type: String,
       default: ''
@@ -149,9 +161,18 @@ export default {
   },
   emits: ['update:color', 'update:tag', 'update:type', 'update:startDate', 'update:endDate', 'clear'],
   setup(props) {
-    // 检查是否有激活的筛选条件
+    /**
+     * 计算是否有激活的筛选条件
+     * 用于控制"清除筛选"按钮的显示
+     */
     const hasActiveFilters = computed(() => {
-      return props.selectedColor || props.selectedTag || props.selectedType || props.startDate || props.endDate;
+      return !!(
+        props.selectedColor ||
+        props.selectedTag ||
+        props.selectedType ||
+        props.startDate ||
+        props.endDate
+      );
     });
 
     return {
