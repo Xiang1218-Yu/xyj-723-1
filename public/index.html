@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>碎片灵感板</title>
+  <link rel="stylesheet" href="./style.css" />
+  <!-- 使用 Vue 3 CDN 版本，无需构建工具即可运行 -->
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+</head>
+<body>
+  <div id="app">
+    <!-- 顶部标题与操作区 -->
+    <header class="app-header">
+      <h1 class="app-title">碎片灵感板</h1>
+      <div class="header-actions">
+        <button class="btn btn-primary" @click="openCreatePanel">+ 记录碎片</button>
+        <button class="btn btn-collide" @click="collideFragments">🎲 灵感碰撞</button>
+      </div>
+    </header>
+
+    <!-- 多维度筛选区 -->
+    <section class="filter-bar">
+      <!-- 关键字搜索 -->
+      <input
+        class="filter-input"
+        type="text"
+        v-model="filters.keyword"
+        placeholder="搜索内容关键字…"
+        @input="loadFragments"
+      />
+
+      <!-- 类型筛选 -->
+      <select class="filter-select" v-model="filters.type" @change="loadFragments">
+        <option value="">全部类型</option>
+        <option value="text">文字</option>
+        <option value="link">链接</option>
+        <option value="image">图片</option>
+      </select>
+
+      <!-- 颜色筛选 -->
+      <div class="color-filter">
+        <span
+          class="color-dot"
+          :class="{ active: filters.color === '' }"
+          style="background: linear-gradient(135deg,#eee,#ccc)"
+          title="全部颜色"
+          @click="setColorFilter('')"
+        ></span>
+        <span
+          v-for="colorValue in meta.colors"
+          :key="colorValue"
+          class="color-dot"
+          :class="{ active: filters.color === colorValue }"
+          :style="{ background: colorValue }"
+          @click="setColorFilter(colorValue)"
+        ></span>
+      </div>
+
+      <!-- 标签筛选 -->
+      <div class="tag-filter">
+        <span
+          class="tag-chip"
+          :class="{ active: filters.tag === '' }"
+          @click="setTagFilter('')"
+        >全部标签</span>
+        <span
+          v-for="tagValue in meta.tags"
+          :key="tagValue"
+          class="tag-chip"
+          :class="{ active: filters.tag === tagValue }"
+          @click="setTagFilter(tagValue)"
+        ># {{ tagValue }}</span>
+      </div>
+
+      <!-- 时间线排序切换 -->
+      <select class="filter-select" v-model="timelineOrder" @change="applyTimelineOrder">
+        <option value="desc">时间线：最新优先</option>
+        <option value="asc">时间线：最早优先</option>
+      </select>
+    </section>
+
+    <!-- 灵感碰撞结果展示 -->
+    <section v-if="collisionPair.length" class="collision-zone">
+      <h3 class="collision-title">✨ 随机碰撞出的灵感组合</h3>
+      <div class="collision-cards">
+        <div
+          v-for="fragmentItem in collisionPair"
+          :key="fragmentItem.id"
+          class="collision-card"
+          :style="{ borderColor: fragmentItem.color }"
+        >
+          <p class="collision-content">{{ renderPreview(fragmentItem) }}</p>
+        </div>
+      </div>
+      <button class="btn btn-text" @click="collisionPair = []">收起</button>
+    </section>
+
+    <!-- 瀑布流展示区 -->
+    <section class="masonry" ref="masonryRef">
+      <div
+        v-for="fragmentItem in fragments"
+        :key="fragmentItem.id"
+        class="masonry-item"
+        :style="{ borderTopColor: fragmentItem.color }"
+      >
+        <!-- 图片类型 -->
+        <img
+          v-if="fragmentItem.type === 'image' && fragmentItem.imageUrl"
+          class="card-image"
+          :src="fragmentItem.imageUrl"
+          alt="碎片图片"
+        />
+
+        <!-- 链接类型 -->
+        <a
+          v-else-if="fragmentItem.type === 'link'"
+          class="card-link"
+          :href="fragmentItem.content"
+          target="_blank"
+          rel="noopener"
+        >{{ fragmentItem.content }}</a>
+
+        <!-- 文字类型 -->
+        <p v-else class="card-text">{{ fragmentItem.content }}</p>
+
+        <!-- 卡片底部信息 -->
+        <div class="card-footer">
+          <div class="card-tags">
+            <span v-for="tagValue in fragmentItem.tags" :key="tagValue" class="card-tag"># {{ tagValue }}</span>
+          </div>
+          <div class="card-meta">
+            <span class="card-time">{{ formatTime(fragmentItem.createdAt) }}</span>
+            <button class="btn-delete" @click="deleteFragment(fragmentItem.id)">删除</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 空状态提示 -->
+      <p v-if="!fragments.length" class="empty-tip">还没有碎片，点击右上角开始记录吧～</p>
+    </section>
+
+    <!-- 新建碎片弹窗 -->
+    <div v-if="showCreatePanel" class="modal-mask" @click.self="showCreatePanel = false">
+      <div class="modal-panel">
+        <h3 class="modal-title">记录一条碎片</h3>
+
+        <!-- 类型选择 -->
+        <div class="form-row">
+          <label class="form-label">类型</label>
+          <div class="type-tabs">
+            <button
+              v-for="typeOption in typeOptions"
+              :key="typeOption.value"
+              class="type-tab"
+              :class="{ active: draft.type === typeOption.value }"
+              @click="draft.type = typeOption.value"
+            >{{ typeOption.label }}</button>
+          </div>
+        </div>
+
+        <!-- 文字 / 链接内容 -->
+        <div class="form-row" v-if="draft.type !== 'image'">
+          <label class="form-label">{{ draft.type === 'link' ? '链接地址' : '文字内容' }}</label>
+          <textarea
+            class="form-textarea"
+            v-model="draft.content"
+            :placeholder="draft.type === 'link' ? 'https://…' : '记录你的灵感…'"
+          ></textarea>
+        </div>
+
+        <!-- 图片上传 -->
+        <div class="form-row" v-else>
+          <label class="form-label">上传图片</label>
+          <input type="file" accept="image/*" @change="handleImageSelect" />
+          <img v-if="draft.imageUrl" class="preview-image" :src="draft.imageUrl" alt="预览" />
+        </div>
+
+        <!-- 颜色选择 -->
+        <div class="form-row">
+          <label class="form-label">卡片颜色</label>
+          <div class="color-picker">
+            <span
+              v-for="colorValue in presetColors"
+              :key="colorValue"
+              class="color-dot"
+              :class="{ active: draft.color === colorValue }"
+              :style="{ background: colorValue }"
+              @click="draft.color = colorValue"
+            ></span>
+          </div>
+        </div>
+
+        <!-- 标签输入 -->
+        <div class="form-row">
+          <label class="form-label">标签（逗号分隔）</label>
+          <input class="form-input" type="text" v-model="draft.tagsText" placeholder="灵感, 待办, 收藏" />
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn btn-text" @click="showCreatePanel = false">取消</button>
+          <button class="btn btn-primary" @click="saveFragment">保存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
