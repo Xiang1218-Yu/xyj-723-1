@@ -7,6 +7,9 @@
         <p class="app-subtitle">收集每一个灵感瞬间，让创意在碰撞中生长</p>
       </div>
       <div class="header-actions">
+        <button class="history-btn" @click="showCombinationsModal = true">
+          📚 历史记录
+        </button>
         <button class="inspire-btn" @click="triggerInspiration">
           🎲 灵感碰撞
         </button>
@@ -100,6 +103,12 @@
       @close="showInspireModal = false"
       @refresh="triggerInspiration"
     />
+
+    <!-- 组合历史弹窗 -->
+    <CombinationsModal
+      v-if="showCombinationsModal"
+      @close="showCombinationsModal = false"
+    />
   </div>
 </template>
 
@@ -117,6 +126,7 @@ import TimelineView from './components/TimelineView.vue';
 import FilterBar from './components/FilterBar.vue';
 import FragmentModal from './components/FragmentModal.vue';
 import InspirationModal from './components/InspirationModal.vue';
+import CombinationsModal from './components/CombinationsModal.vue';
 
 /**
  * 应用根组件
@@ -129,7 +139,8 @@ export default {
     TimelineView,
     FilterBar,
     FragmentModal,
-    InspirationModal
+    InspirationModal,
+    CombinationsModal
   },
   setup() {
     // ==================== 数据状态 ====================
@@ -163,6 +174,8 @@ export default {
     const showAddModal = ref(false);
     /** 是否显示灵感碰撞弹窗 */
     const showInspireModal = ref(false);
+    /** 是否显示组合历史弹窗 */
+    const showCombinationsModal = ref(false);
     /** 当前正在编辑的碎片（null 表示新增模式） */
     const editingFragment = ref(null);
     /** 灵感碰撞随机抽取的碎片 */
@@ -378,6 +391,7 @@ export default {
       // 弹窗
       showAddModal,
       showInspireModal,
+      showCombinationsModal,
       editingFragment,
       inspiredFragments,
       inspirationPrompt,
@@ -439,11 +453,12 @@ export default {
 }
 
 .add-btn,
-.inspire-btn {
-  padding: 14px 28px;
+.inspire-btn,
+.history-btn {
+  padding: 14px 24px;
   border: none;
   border-radius: 14px;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.3s ease;
@@ -467,6 +482,19 @@ export default {
 .inspire-btn:hover {
   transform: translateY(-3px);
   box-shadow: 0 10px 25px rgba(245, 87, 108, 0.4);
+}
+
+.history-btn {
+  background: rgba(255, 255, 255, 0.9);
+  color: #667eea;
+  border: 2px solid #667eea;
+}
+
+.history-btn:hover {
+  background: #667eea;
+  color: white;
+  transform: translateY(-3px);
+  box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
 }
 
 /* 视图切换标签 */

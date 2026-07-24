@@ -128,6 +128,13 @@
           </button>
         </div>
       </div>
+
+      <!-- 保存成功提示 -->
+      <Transition name="toast">
+        <div v-if="saveSuccess" class="save-toast">
+          ✅ 灵感组合已保存到历史记录！
+        </div>
+      </Transition>
     </div>
   </div>
 </template>
@@ -869,6 +876,33 @@ export default {
 .close-action-btn:hover {
   transform: translateY(-2px);
   box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+}
+
+/* 保存成功Toast提示 */
+.save-toast {
+  position: absolute;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(135deg, #69db7c 0%, #51cf66 100%);
+  color: white;
+  padding: 12px 24px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 8px 25px rgba(105, 219, 124, 0.4);
+  z-index: 100;
+}
+
+.toast-enter-active,
+.toast-leave-active {
+  transition: all 0.3s ease;
+}
+
+.toast-enter-from,
+.toast-leave-to {
+  opacity: 0;
+  transform: translateX(-50%) translateY(20px);
 }
 
 @media (max-width: 640px) {

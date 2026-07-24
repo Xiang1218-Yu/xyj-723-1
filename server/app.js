@@ -21,6 +21,8 @@ const PORT = 3000;
 const DATA_DIR = path.join(__dirname, 'data');
 /** 碎片数据 JSON 文件路径 */
 const FRAGMENTS_FILE = path.join(DATA_DIR, 'fragments.json');
+/** 灵感组合历史记录 JSON 文件路径 */
+const COMBINATIONS_FILE = path.join(DATA_DIR, 'combinations.json');
 /** 图片上传存储目录 */
 const UPLOADS_DIR = path.join(__dirname, 'uploads');
 
@@ -38,6 +40,10 @@ if (!fs.existsSync(UPLOADS_DIR)) {
 /** 初始化碎片数据文件，如果不存在则创建空数组 */
 if (!fs.existsSync(FRAGMENTS_FILE)) {
   fs.writeFileSync(FRAGMENTS_FILE, JSON.stringify([], null, 2));
+}
+/** 初始化组合记录文件，如果不存在则创建空数组 */
+if (!fs.existsSync(COMBINATIONS_FILE)) {
+  fs.writeFileSync(COMBINATIONS_FILE, JSON.stringify([], null, 2));
 }
 
 // ==================== 中间件配置 ====================
@@ -125,6 +131,32 @@ function writeFragments(fragments) {
 }
 
 /**
+ * 从 JSON 文件读取所有灵感组合记录
+ * @returns {Array} 组合记录数组，读取失败返回空数组
+ */
+function readCombinations() {
+  try {
+    const fileData = fs.readFileSync(COMBINATIONS_FILE, 'utf8');
+    return JSON.parse(fileData);
+  } catch (error) {
+    console.error('读取组合记录失败:', error.message);
+    return [];
+  }
+}
+
+/**
+ * 将灵感组合记录写入 JSON 文件
+ * @param {Array} combinations - 组合记录数组
+ */
+function writeCombinations(combinations) {
+  try {
+    fs.writeFileSync(COMBINATIONS_FILE, JSON.stringify(combinations, null, 2), 'utf8');
+  } catch (error) {
+    console.error('写入组合记录失败:', error.message);
+  }
+}
+
+/**
  * 生成灵感组合的关联提示词
  * @param {Array} fragments - 选中的碎片数组
  * @returns {string} 组合提示文本
@@ -159,12 +191,12 @@ function generateInspirationPrompt(fragments) {
  * @query {string} color - 按颜色筛选
  * @query {string} tag - 按标签筛选
  * @query {string} type - 按类型筛选（text/link/image）
- * @query {string} startDate - 开始日期（ISO格式）
- * @query {string} endDate - 结束日期（ISO格式）
+ * @query {string} start_date - 开始日期（ISO格式）
+ * @query {string} end_date - 结束日期（ISO格式）
  */
 app.get('/api/fragments', (req, res) => {
   let fragments = readFragments();
-  const { color, tag, startDate, endDate, type, searchText } = req.query;
+  const { color, tag, start_date, end_date, type, search_text } = req.query;
 
   // 按颜色筛选
   if (color) {
@@ -184,8 +216,8 @@ app.get('/api/fragments', (req, res) => {
   }
 
   // 按关键词搜索（标题和内容）
-  if (searchText) {
-    const keyword = searchText.toLowerCase();
+  if (search_text) {
+    const keyword = search_text.toLowerCase();
     fragments = fragments.filter(fragment =>
       (fragment.title && fragment.title.toLowerCase().includes(keyword)) ||
       (fragment.content && fragment.content.toLowerCase().includes(keyword))
@@ -193,15 +225,15 @@ app.get('/api/fragments', (req, res) => {
   }
 
   // 按时间范围筛选（开始日期）
-  if (startDate) {
-    const start = new Date(startDate);
+  if (start_date) {
+    const start = new Date(start_date);
     start.setHours(0, 0, 0, 0);
     fragments = fragments.filter(fragment => new Date(fragment.createdAt) >= start);
   }
 
   // 按时间范围筛选（结束日期）
-  if (endDate) {
-    const end = new Date(endDate);
+  if (end_date) {
+    const end = new Date(end_date);
     end.setHours(23, 59, 59, 999);
     fragments = fragments.filter(fragment => new Date(fragment.createdAt) <= end);
   }
@@ -311,11 +343,11 @@ app.post('/api/fragments', (req, res) => {
 });
 
 /**
- * POST /api/uploadImage
+ * POST /api/upload-image
  * 上传图片文件
  * @file {File} image - 图片文件（multipart/form-data）
  */
-app.post('/api/uploadImage', upload.single('image'), (req, res) => {
+app.post('/api/upload-image', upload.single('image'), (req, res) => {
   if (!req.file) {
     return res.status(400).json({ success: false, message: '请选择要上传的图片文件' });
   }
@@ -435,12 +467,12 @@ app.get('/api/inspire', (req, res) => {
 });
 
 /**
- * POST /api/combineInspiration
- * 保存灵感组合（用户手动组合后的结果）
+ * POST /api/combine-inspiration
+ * 保存灵感组合（持久化到文件）
  * @body {Array<string>} fragmentIds - 参与组合的碎片 ID 列表
  * @body {string} note - 组合备注/创意描述
  */
-app.post('/api/combineInspiration', (req, res) => {
+app.post('/api/combine-inspiration', (req, res) => {
   const { fragmentIds, note } = req.body;
   
   if (!Array.isArray(fragmentIds) || fragmentIds.length < 2) {
@@ -456,35 +488,83 @@ app.post('/api/combineInspiration', (req, res) => {
     return res.status(400).json({ success: false, message: '部分碎片不存在，请重新选择' });
   }
 
-  // 生成组合记录（可后续扩展为保存到组合历史）
+  // 生成组合记录并持久化
   const combination = {
     id: uuidv4(),
     fragmentIds: selectedFragments.map(f => f.id),
     fragmentPreviews: selectedFragments.map(f => ({
       id: f.id,
       type: f.type,
-      title: f.title,
-      contentPreview: f.content ? f.content.slice(0, 50) : ''
+      title: f.title || '',
+      color: f.color,
+      contentPreview: f.content ? f.content.slice(0, 80) : (f.url || ''),
+      imageUrl: f.imageUrl || ''
     })),
-    note: note || '',
+    note: (note || '').trim(),
     createdAt: new Date().toISOString()
   };
+
+  // 读取现有组合记录，追加新记录
+  const combinations = readCombinations();
+  combinations.unshift(combination); // 最新的在前
+  writeCombinations(combinations);
 
   res.json({ 
     success: true, 
     data: combination,
-    message: '灵感组合已记录！'
+    message: '灵感组合已保存到历史记录！'
   });
+});
+
+/**
+ * GET /api/combinations
+ * 获取所有历史灵感组合记录
+ * @query {number} limit - 返回记录数量限制，默认 20
+ */
+app.get('/api/combinations', (req, res) => {
+  const combinations = readCombinations();
+  const limit = parseInt(req.query.limit) || 20;
+  
+  // 按时间倒序返回
+  const sortedCombinations = combinations
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+    .slice(0, limit);
+
+  res.json({ 
+    success: true, 
+    data: sortedCombinations,
+    total: combinations.length
+  });
+});
+
+/**
+ * DELETE /api/combinations/:id
+ * 删除指定的灵感组合记录
+ * @param {string} id - 组合记录 ID
+ */
+app.delete('/api/combinations/:id', (req, res) => {
+  const { id } = req.params;
+  let combinations = readCombinations();
+  const initialLength = combinations.length;
+  
+  combinations = combinations.filter(c => c.id !== id);
+  
+  if (combinations.length === initialLength) {
+    return res.status(404).json({ success: false, message: '组合记录不存在' });
+  }
+  
+  writeCombinations(combinations);
+  res.json({ success: true, message: '组合记录已删除' });
 });
 
 /**
  * GET /api/timeline
  * 获取时间线数据（按日期分组）
- * @query {string} viewMode - 视图模式（month/week/day）
+ * @query {string} view_mode - 视图模式（month/week/day）
  */
 app.get('/api/timeline', (req, res) => {
   const fragments = readFragments();
-  const viewMode = req.query.viewMode || 'day';
+  const viewMode = req.query.view_mode || 'day';
   const groupedData = {};
 
   fragments.forEach(fragment => {
@@ -550,5 +630,6 @@ app.listen(PORT, () => {
   console.log(`\n🚀 碎片记录服务已启动`);
   console.log(`📍 服务地址: http://localhost:${PORT}`);
   console.log(`📁 数据存储: ${DATA_DIR}`);
-  console.log(`🖼️  图片存储: ${UPLOADS_DIR}\n`);
+  console.log(`🖼️  图片存储: ${UPLOADS_DIR}`);
+  console.log(`💡 组合记录: ${COMBINATIONS_FILE}\n`);
 });

@@ -1,7 +1,7 @@
 /**
  * 碎片记录应用前端 API 封装
  * 使用 axios 与后端 RESTful API 通信
- * 所有接口均采用驼峰命名风格
+ * 所有接口路径均使用全小写 kebab-case 命名风格
  */
 
 import axios from 'axios';
@@ -22,9 +22,9 @@ const apiClient = axios.create({
  * @param {string} [params.color] - 按颜色筛选
  * @param {string} [params.tag] - 按标签模糊筛选
  * @param {string} [params.type] - 按类型筛选（text/link/image）
- * @param {string} [params.startDate] - 开始日期（ISO格式）
- * @param {string} [params.endDate] - 结束日期（ISO格式）
- * @param {string} [params.searchText] - 关键词搜索（标题/内容）
+ * @param {string} [params.start_date] - 开始日期（ISO格式）
+ * @param {string} [params.end_date] - 结束日期（ISO格式）
+ * @param {string} [params.search_text] - 关键词搜索（标题/内容）
  * @returns {Promise<Object>} 包含碎片数组的响应对象
  */
 export async function getFragments(params = {}) {
@@ -96,7 +96,7 @@ export async function deleteFragment(id) {
 export async function uploadImage(file) {
   const formData = new FormData();
   formData.append('image', file);
-  const response = await apiClient.post('/uploadImage', formData, {
+  const response = await apiClient.post('/upload-image', formData, {
     headers: { 'Content-Type': 'multipart/form-data' }
   });
   return response.data;
@@ -114,14 +114,34 @@ export async function getInspiration(count = 3) {
 }
 
 /**
- * 保存用户手动组合的灵感
+ * 保存用户手动组合的灵感（持久化到服务器）
  * @param {Object} combineData - 组合数据
  * @param {Array<string>} combineData.fragmentIds - 参与组合的碎片 ID 列表
  * @param {string} [combineData.note] - 组合备注/创意描述
  * @returns {Promise<Object>} 包含组合记录的响应对象
  */
 export async function saveInspirationCombine(combineData) {
-  const response = await apiClient.post('/combineInspiration', combineData);
+  const response = await apiClient.post('/combine-inspiration', combineData);
+  return response.data;
+}
+
+/**
+ * 获取历史灵感组合记录列表
+ * @param {number} [limit=20] - 返回记录数量限制
+ * @returns {Promise<Object>} 包含组合记录数组的响应对象
+ */
+export async function getCombinations(limit = 20) {
+  const response = await apiClient.get('/combinations', { params: { limit } });
+  return response.data;
+}
+
+/**
+ * 删除指定的灵感组合记录
+ * @param {string} id - 组合记录 ID
+ * @returns {Promise<Object>} 删除操作的响应对象
+ */
+export async function deleteCombination(id) {
+  const response = await apiClient.delete(`/combinations/${id}`);
   return response.data;
 }
 
@@ -131,6 +151,6 @@ export async function saveInspirationCombine(combineData) {
  * @returns {Promise<Object>} 包含时间线分组数据的响应对象
  */
 export async function getTimeline(viewMode = 'day') {
-  const response = await apiClient.get('/timeline', { params: { viewMode } });
+  const response = await apiClient.get('/timeline', { params: { view_mode: viewMode } });
   return response.data;
 }
