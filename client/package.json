@@ -1,0 +1,18 @@
+{
+  "name": "fragment-board-client",
+  "version": "1.0.0",
+  "description": "碎片灵感板前端（Vite + Vue 3 单文件组件）",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "vue": "^3.4.21"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.0.4",
+    "vite": "^5.2.0"
+  }
+}
