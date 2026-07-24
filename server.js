@@ -18,7 +18,7 @@ const currentDirName = path.dirname(currentFilePath);
 const dataDir = path.join(currentDirName, 'data');          // 数据目录
 const dataFile = path.join(dataDir, 'fragments.json');       // 碎片数据文件
 const uploadDir = path.join(currentDirName, 'uploads');      // 图片上传目录
-const publicDir = path.join(currentDirName, 'public');       // 前端静态资源目录
+const publicDir = path.join(currentDirName, 'client', 'dist'); // 前端构建产物目录（Vite 打包输出）
 
 // 确保必要的目录与数据文件存在
 function ensureStorageReady() {
@@ -158,6 +158,38 @@ app.post('/api/fragments', (req, res) => {
   fragmentList.push(newFragment);
   writeFragments(fragmentList);
   res.status(201).json(newFragment);
+});
+
+/**
+ * 编辑 / 更新指定碎片
+ * 仅更新请求体中提供的字段，保留 id 与 createdAt，并记录 updatedAt
+ * 请求体字段：type、content、color、tags、imageUrl（均可选）
+ */
+app.put('/api/fragments/:id', (req, res) => {
+  const targetId = req.params.id;
+  const { type, content, color, tags, imageUrl } = req.body;
+  const fragmentList = readFragments();
+
+  const targetIndex = fragmentList.findIndex((item) => item.id === targetId);
+  if (targetIndex === -1) {
+    return res.status(404).json({ message: '未找到对应碎片' });
+  }
+
+  const existingFragment = fragmentList[targetIndex];
+  const updatedFragment = {
+    ...existingFragment,
+    // 使用 ?? 保证仅在字段确实传入时才覆盖，避免误清空
+    type: type ?? existingFragment.type,
+    content: content ?? existingFragment.content,
+    imageUrl: imageUrl ?? existingFragment.imageUrl,
+    color: color ?? existingFragment.color,
+    tags: Array.isArray(tags) ? tags : existingFragment.tags,
+    updatedAt: Date.now()                                   // 更新时间戳
+  };
+
+  fragmentList[targetIndex] = updatedFragment;
+  writeFragments(fragmentList);
+  res.json(updatedFragment);
 });
 
 /**
