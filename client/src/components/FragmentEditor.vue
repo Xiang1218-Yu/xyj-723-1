@@ -34,6 +34,8 @@ const presetColors = ['#ffd54f', '#ff8a65', '#4fc3f7', '#81c784', '#ba68c8', '#f
 
 // 表单草稿
 const draft = ref(createEmptyDraft());
+// 表单校验错误提示
+const errorMessage = ref('');
 
 /**
  * 生成空草稿
@@ -53,6 +55,7 @@ watch(
   () => [props.visible, props.editingFragment],
   () => {
     if (!props.visible) return;
+    errorMessage.value = '';
     if (props.editingFragment) {
       // 编辑模式：回填现有数据
       const target = props.editingFragment;
@@ -77,14 +80,68 @@ watch(
 async function handleImageSelect(event) {
   const selectedFile = event.target.files[0];
   if (!selectedFile) return;
-  const result = await uploadImage(selectedFile);
-  draft.value.imageUrl = result.imageUrl;
+  try {
+    const result = await uploadImage(selectedFile);
+    draft.value.imageUrl = result.imageUrl;
+    errorMessage.value = '';
+  } catch (uploadError) {
+    // 上传失败（类型/大小不符）时展示后端返回的错误信息
+    errorMessage.value = uploadError.message;
+  }
+}
+
+/**
+ * 校验字符串是否为合法的 http/https 链接
+ */
+function isValidHttpUrl(value) {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 提交前的必填与格式校验
+ * @returns {boolean} 是否通过校验
+ */
+function validateDraft() {
+  const { type, content, imageUrl } = draft.value;
+  if (type === 'image') {
+    if (!imageUrl) {
+      errorMessage.value = '请先上传图片';
+      return false;
+    }
+  } else if (type === 'link') {
+    if (!content.trim()) {
+      errorMessage.value = '请输入链接地址';
+      return false;
+    }
+    if (!isValidHttpUrl(content.trim())) {
+      errorMessage.value = '请输入合法的 http(s) 链接';
+      return false;
+    }
+  } else {
+    // 文字类型
+    if (!content.trim()) {
+      errorMessage.value = '请输入文字内容';
+      return false;
+    }
+  }
+  errorMessage.value = '';
+  return true;
 }
 
 /**
  * 提交表单
  */
 function handleSubmit() {
+  // 先做前端必填与格式校验，未通过则中断提交
+  if (!validateDraft()) {
+    return;
+  }
+
   // 将逗号分隔的标签文本解析为去重数组
   const tagList = draft.value.tagsText
     .split(',')
@@ -93,7 +150,7 @@ function handleSubmit() {
 
   emit('submit', {
     type: draft.value.type,
-    content: draft.value.content,
+    content: draft.value.content.trim(),
     imageUrl: draft.value.imageUrl,
     color: draft.value.color,
     tags: Array.from(new Set(tagList))
@@ -157,6 +214,9 @@ function handleSubmit() {
         <label class="form-label">标签（逗号分隔）</label>
         <input class="form-input" type="text" v-model="draft.tagsText" placeholder="灵感, 待办, 收藏" />
       </div>
+
+      <!-- 校验错误提示 -->
+      <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
 
       <div class="modal-actions">
         <button class="btn btn-text" @click="emit('close')">取消</button>
@@ -290,5 +350,12 @@ function handleSubmit() {
 .btn-text {
   background: transparent;
   color: #666;
+}
+
+.error-message {
+  color: #f06292;
+  font-size: 13px;
+  margin-bottom: 12px;
+  text-align: right;
 }
 </style>
